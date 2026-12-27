@@ -50,6 +50,11 @@ export const skillGroups: SkillGroup[] = [
 
 export const certificates = [
   {
+    title: 'Foundation: Introduction to LangGraph - Python',
+    issuer: 'LangChain Academy',
+    href: 'https://academy.langchain.com/certificates/ekstqh2p4k',
+  },
+  {
     title:
       'Supervised ML, Advanced Learning Algorithms, Unsupervised Learning & Recommenders, Reinforcement Learning',
     issuer: 'DeepLearning.AI / Stanford — Coursera',

@@ -11,6 +11,7 @@ const links: NavLink[] = [
   { label: 'Galaxy', href: '#galaxy' },
   { label: 'Publications', href: '#publications' },
   { label: 'Skills', href: '#skills' },
+  { label: 'Reading', href: '#reading' },
   { label: 'Contact', href: '#contact' },
 ]
 

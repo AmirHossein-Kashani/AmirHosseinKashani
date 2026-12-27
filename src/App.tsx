@@ -7,6 +7,7 @@ import Publications from './components/Publications'
 import Experience from './components/Experience'
 import Education from './components/Education'
 import Skills from './components/Skills'
+import Reading from './components/Reading'
 import Contact from './components/Contact'
 
 const ProjectsGalaxy = lazy(() => import('./components/ProjectsGalaxy'))
@@ -36,6 +37,7 @@ function App() {
         </Suspense>
         <Publications />
         <Skills />
+        <Reading />
         <Contact />
       </main>
     </div>

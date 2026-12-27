@@ -33,6 +33,13 @@ body {
     'cv11';
 }
 
+/* Persian reading notes: Inter has no Arabic-script glyphs, so name fonts that do. */
+:lang(fa) {
+  font-family:
+    'Vazirmatn', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', sans-serif;
+  font-feature-settings: normal;
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

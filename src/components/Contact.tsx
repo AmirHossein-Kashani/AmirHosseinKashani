@@ -36,7 +36,7 @@ function Contact() {
             rel="noreferrer noopener"
             className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-medium text-neutral-800 transition-colors hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-900/40 dark:text-neutral-200"
           >
-            github.com/amkkashani
+            github.com/AmirHossein-Kashani
           </a>
         </div>
 
