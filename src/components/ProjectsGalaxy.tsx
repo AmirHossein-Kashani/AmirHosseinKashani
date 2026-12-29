@@ -7,7 +7,7 @@ import SectionHeader from './SectionHeader'
 import { projects } from '../data/projects'
 import { publications } from '../data/publications'
 
-type GalaxyTrack = 'ai' | 'software' | 'research'
+type GalaxyTrack = 'ai' | 'software' | 'games' | 'research'
 type Vec3 = [number, number, number]
 
 type GalaxyItem = {
@@ -28,10 +28,11 @@ const items: GalaxyItem[] = [
     id: `project-${p.id}`,
     title: p.title,
     year: p.year,
-    track: p.track,
+    track: p.kind === 'game' ? 'games' : p.track,
     scrollTargetId: `project-${p.id}`,
     blurb: p.blurb,
-    meta: p.track === 'ai' ? 'AI · Research' : 'Software · Engineering',
+    meta:
+      p.kind === 'game' ? 'Game' : p.track === 'ai' ? 'AI · Research' : 'Software · Engineering',
     tags: p.tags,
     primaryLink: p.links[0],
     projectRefId: p.id,
@@ -49,8 +50,13 @@ const items: GalaxyItem[] = [
   })),
 ]
 
-const trackColor = (t: GalaxyTrack) =>
-  t === 'ai' ? '#22d3ee' : t === 'software' ? '#34d399' : '#a78bfa'
+const TRACK_COLORS: Record<GalaxyTrack, string> = {
+  ai: '#22d3ee',
+  software: '#34d399',
+  games: '#fbbf24',
+  research: '#a78bfa',
+}
+const trackColor = (t: GalaxyTrack) => TRACK_COLORS[t]
 
 /* ------------------------------------------------------------------ */
 /* Cluster layout                                                      */
@@ -135,9 +141,10 @@ type Cluster = {
 }
 
 const clusterDefs: { id: GalaxyTrack; label: string; noun: string; center: Vec3 }[] = [
-  { id: 'ai', label: 'AI · Research', noun: 'project', center: [-2.9, 0.45, 1.5] },
-  { id: 'software', label: 'Software · Engineering', noun: 'project', center: [2.9, -0.35, 1.5] },
-  { id: 'research', label: 'Publications', noun: 'paper', center: [0, 0.15, -3.2] },
+  { id: 'ai', label: 'AI · Research', noun: 'project', center: [-2.4, 0.45, 2.4] },
+  { id: 'games', label: 'Games', noun: 'game', center: [2.4, -0.35, 2.4] },
+  { id: 'software', label: 'Software · Engineering', noun: 'project', center: [2.4, 0.3, -2.4] },
+  { id: 'research', label: 'Publications', noun: 'paper', center: [-2.4, -0.2, -2.4] },
 ]
 
 const clusters: Cluster[] = clusterDefs
@@ -457,6 +464,20 @@ function ClusterGroup({ cluster, open, rival, activeId, onOpen, onSelect }: Clus
   )
 }
 
+/**
+ * GPU time grows with the number of pixels drawn, so the stage gets a fixed
+ * pixel budget: narrow screens render at up to 1.5x density, very wide ones
+ * drop toward 1x. Rounded down to 0.05 steps so resizing doesn't thrash.
+ */
+const PIXEL_BUDGET = 1_500_000
+const STAGE_HEIGHT = 640
+
+function budgetDpr(width: number, height: number): number {
+  const fit = Math.sqrt(PIXEL_BUDGET / Math.max(1, width * height))
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5, fit)
+  return Math.max(0.75, Math.floor(dpr * 20) / 20)
+}
+
 const CAMERA_FOV = 55
 const HALF_FOV_TAN = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2))
 const TAU = Math.PI * 2
@@ -488,7 +509,7 @@ function CameraRig({ focus, face, autoRotate }: RigProps) {
   const aspect = useThree((s) => s.size.width / s.size.height)
   const fit = (halfWidth: number, min: number, max: number) =>
     THREE.MathUtils.clamp(halfWidth / (HALF_FOV_TAN * aspect), min, max)
-  const distance = focus ? fit(3.4, 6.4, 12) : fit(4.7, 8.5, 15)
+  const distance = focus ? fit(3.4, 6.4, 12) : fit(4.9, 8.5, 15)
   const goal = focus ?? ORIGIN
 
   useFrame(({ camera }, delta) => {
@@ -529,6 +550,29 @@ function CameraRig({ focus, face, autoRotate }: RigProps) {
       maxPolarAngle={Math.PI * 0.66}
       rotateSpeed={0.55}
     />
+  )
+}
+
+/**
+ * The glow pass is by far the most expensive part of a frame, so it runs lean:
+ * no multisampling (the library defaults to 8x) and 8-bit buffers instead of
+ * half-float. Together that cuts GPU time per frame to about a third.
+ */
+function Effects() {
+  const composerRef = useRef<ComponentRef<typeof EffectComposer>>(null)
+  const size = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+
+  // The composer only resizes itself when the canvas size changes, not when
+  // the pixel density does, so keep its buffers in step with both.
+  useEffect(() => {
+    composerRef.current?.setSize(size.width, size.height)
+  }, [size, dpr])
+
+  return (
+    <EffectComposer ref={composerRef} multisampling={0} frameBufferType={THREE.UnsignedByteType}>
+      <Bloom luminanceThreshold={0.35} intensity={0.9} radius={0.6} />
+    </EffectComposer>
   )
 }
 
@@ -573,6 +617,7 @@ function ProjectsGalaxy() {
   const [openId, setOpenId] = useState<GalaxyTrack | null>(null)
   const [active, setActive] = useState<GalaxyItem | null>(null)
   const [visible, setVisible] = useState(false)
+  const [dpr, setDpr] = useState(() => budgetDpr(window.innerWidth, STAGE_HEIGHT))
   const stageRef = useRef<HTMLDivElement>(null)
   const openCluster = clusters.find((c) => c.id === openId) ?? null
   const activeIndex = openCluster && active ? openCluster.items.indexOf(active) : -1
@@ -585,7 +630,15 @@ function ProjectsGalaxy() {
       { rootMargin: '120px 0px', threshold: 0.01 },
     )
     io.observe(node)
-    return () => io.disconnect()
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setDpr(budgetDpr(width, height))
+    })
+    ro.observe(node)
+    return () => {
+      io.disconnect()
+      ro.disconnect()
+    }
   }, [])
 
   // Escape steps back one level: close the card, then leave the cluster.
@@ -636,15 +689,15 @@ function ProjectsGalaxy() {
         <SectionHeader
           eyebrow="Explore in 3D"
           title="Project Galaxy"
-          subtitle="My work, gathered into clusters. Pick a cluster to fly in, then choose one of its worlds to peek at — and jump to its full details below."
+          subtitle="My work, gathered into clusters — AI research, software, games, and papers. Pick a cluster to fly in, then choose one of its worlds to peek at — and jump to its full details below."
         />
       </div>
 
       <div ref={stageRef} className="relative h-[640px] w-full select-none">
         <Canvas
-          dpr={[1, 1.5]}
+          dpr={dpr}
           camera={{ position: [0, 1.2, 11], fov: CAMERA_FOV }}
-          gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+          gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
           frameloop={visible ? 'always' : 'never'}
           onPointerMissed={stepBack}
         >
@@ -657,9 +710,7 @@ function ProjectsGalaxy() {
               onOpen={openClusterView}
               onSelect={setActive}
             />
-            <EffectComposer>
-              <Bloom luminanceThreshold={0.35} intensity={0.9} radius={0.6} />
-            </EffectComposer>
+            <Effects />
             <CameraRig
               focus={openCluster?.center ?? null}
               face={activeIndex >= 0 && openCluster ? openCluster.expanded[activeIndex] : null}
@@ -675,7 +726,7 @@ function ProjectsGalaxy() {
               <button
                 type="button"
                 onClick={showAll}
-                className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950/80 px-3 py-1.5 text-xs font-medium text-neutral-200 backdrop-blur transition-colors hover:border-neutral-500 hover:text-white"
+                className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950/90 px-3 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-500 hover:text-white"
               >
                 <span aria-hidden>←</span> All clusters
               </button>
@@ -688,10 +739,10 @@ function ProjectsGalaxy() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => openClusterView(cluster)}
-                  className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium backdrop-blur transition-colors ${
+                  className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     selected
                       ? 'border-neutral-500 bg-neutral-800/90 text-white'
-                      : 'border-neutral-800 bg-neutral-950/70 text-neutral-400 hover:border-neutral-600 hover:text-neutral-100'
+                      : 'border-neutral-800 bg-neutral-950/85 text-neutral-400 hover:border-neutral-600 hover:text-neutral-100'
                   }`}
                 >
                   <span
@@ -708,7 +759,7 @@ function ProjectsGalaxy() {
           {openCluster && (
             <div
               key={openCluster.id}
-              className="animate-fade-up pointer-events-auto w-72 max-w-full rounded-2xl border border-neutral-800 bg-neutral-950/85 p-2 backdrop-blur"
+              className="animate-fade-up pointer-events-auto w-72 max-w-full rounded-2xl border border-neutral-800 bg-neutral-950/92 p-2"
             >
               <p className="px-2 pt-1.5 pb-2 text-[11px] font-medium tracking-wide text-neutral-500 uppercase">
                 {countLabel(openCluster)} in this cluster
@@ -755,7 +806,7 @@ function ProjectsGalaxy() {
         )}
 
         {active && (
-          <div className="absolute inset-x-4 bottom-4 max-w-md rounded-2xl border border-neutral-800 bg-neutral-950/85 p-5 backdrop-blur md:inset-x-auto md:right-8 md:bottom-8 md:w-[22rem]">
+          <div className="absolute inset-x-4 bottom-4 max-w-md rounded-2xl border border-neutral-800 bg-neutral-950/92 p-5 md:inset-x-auto md:right-8 md:bottom-8 md:w-[22rem]">
             <div className="mb-2 flex items-center gap-2">
               <span
                 className="h-2 w-2 rounded-full"

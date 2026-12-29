@@ -5,6 +5,8 @@ export type Project = {
   title: string
   year: string
   track: Track
+  /** Games get their own cluster (and colour) in the 3D galaxy. */
+  kind?: 'game'
   tags: string[]
   blurb: string
   image: string
@@ -79,6 +81,40 @@ export const projects: Project[] = [
     ],
   },
   {
+    id: 'fogline-escape',
+    title: 'Fogline Escape',
+    year: '2026',
+    track: 'software',
+    kind: 'game',
+    tags: ['Android', 'Mobile Game', 'Endless Runner'],
+    blurb:
+      'An endless parkour runner for Android, published on Google Play. Run, climb, and crouch through city streets, parks, and industrial areas while staying ahead of the fog — with multiple routes, stamina-based sprinting, and unlockable characters.',
+    image: '/projects/fogline-escape.jpg',
+    links: [
+      {
+        label: 'Google Play',
+        href: 'https://play.google.com/store/apps/details?id=com.kkstudio.foglineescape',
+      },
+    ],
+  },
+  {
+    id: 'last-of-the-stars',
+    title: 'The Last of the Stars',
+    year: '2026',
+    track: 'software',
+    kind: 'game',
+    tags: ['Unity 2D', 'Game Jam', 'Platformer'],
+    blurb:
+      'A 2D platformer where an astronaut escapes a collapsing wasteland — jump, and draw the only path forward with the mouse. Built in three days at the SFU Summer Summit 2026 game jam; game developer on a four-person team.',
+    image: '/projects/last-of-the-stars.jpg',
+    links: [
+      {
+        label: 'Play on itch.io',
+        href: 'https://laiszmf.itch.io/the-last-of-the-stars',
+      },
+    ],
+  },
+  {
     id: 'parametric-3d',
     title: 'Parametric 3D Model Framework',
     year: '2025',
@@ -110,6 +146,7 @@ export const projects: Project[] = [
     title: 'Backgammon 3D',
     year: '2020',
     track: 'software',
+    kind: 'game',
     tags: ['Unity 3D', 'Photon', 'AI', 'Networking'],
     blurb:
       '3D backgammon game with an AI opponent and online multiplayer over Photon. Led the networking systems and team coordination.',
@@ -127,6 +164,7 @@ export const projects: Project[] = [
     title: 'Hit the Germs — 2D Educational Game',
     year: '2021',
     track: 'software',
+    kind: 'game',
     tags: ['Unity 2D', 'Game Design'],
     blurb:
       'A fun 2D adventure game for kids about health-care and viruses — game programming and level design.',
